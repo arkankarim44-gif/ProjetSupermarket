@@ -1,50 +1,43 @@
 package com.supermarket;
 
-import com.supermarket.model.*;
-import com.supermarket.discount.*;
-import com.supermarket.payment.*;
-import com.supermarket.inventory.*;
+import com.supermarket.core.Supermarket;
 
 public class App {
     public static void main(String[] args) {
-        System.out.println("=== Test du système ===\n");
+        Supermarket market = new Supermarket();
 
-        // Création du TAS et d'une carte de test
-        TAS tas = new TAS();
-        BankCard testCard = new BankCard("1234567890", "1234", 100.0);
-        tas.registerCard(testCard);
+        System.out.println("=== ÉTAPE 1 : Setup ===");
+        market.setup();
 
-        // Création du POS connecté au TAS
-        POS pos = new POS(tas);
+        System.out.println("\n=== ÉTAPE 2 : Le manager configure le catalogue ===");
+        market.login("ceo", "123456789");
+        market.addItem("milk", "dairy", 2.50, 1.0, 10);
+        market.addItem("apple", "fruits-and-vegetables", 0.80, 0.2, 50);
+        market.addItem("steak", "meat", 8.00, 0.3, 5);
+        market.setCategoryDiscount("fruits-and-vegetables", 10);
+        market.logout();
 
-        // Création de l'inventaire avec un observateur manager
-        Inventory inventory = new Inventory();
-        ManagerObserver mgr = new ManagerObserver("Alice");
-        inventory.registerObserver(mgr);
+        System.out.println("\n=== ÉTAPE 3 : Le client se connecte et passe prime ===");
+        market.login("customer1", "pwd");
+        market.subscribeToPlan("prime");
+        market.requestDelivery("12 rue de Paris");
+        market.logout();
 
-        // Création d'un article surveillé
-        Category dairy = new Category("dairy");
-        Item milk = new Item("milk", dairy, 2.50, 1.0, 5);  // 5 en stock
-        inventory.setThreshold(milk, 3);  // alerte si stock < 3
+        System.out.println("\n=== ÉTAPE 4 : Le caissier ouvre la caisse ===");
+        market.login("cashier1", "pwd");
+        market.startCheckout("customer1");
+        market.scanItem("milk", 5);
+        market.scanItem("apple", 20);
+        market.scanItem("steak", 3);
+        market.computeBill();
 
-        // Simulation : on vend 3 laits → stock passe à 2 → alerte !
-        System.out.println("Vente de 3 unités de lait...");
-        inventory.decreaseStock(milk, 3);
+        System.out.println("\n=== ÉTAPE 5 : Paiement ===");
+        market.pay("1111", "0000");
+        market.logout();
 
-        // Simulation paiement réussi
-        System.out.println("\nPaiement de 7.50€ avec la carte de test...");
-        PaymentResult result = pos.processPayment("1234567890", "1234", 7.50);
-        System.out.println("Résultat : " + result);
-        System.out.println("Solde restant : " + testCard.getBalance() + "€");
-
-        // Simulation paiement avec mauvais PIN
-        System.out.println("\nTentative avec mauvais PIN...");
-        result = pos.processPayment("1234567890", "9999", 5.0);
-        System.out.println("Résultat : " + result);
-
-        // Simulation paiement avec carte inconnue
-        System.out.println("\nTentative avec carte inconnue...");
-        result = pos.processPayment("0000000000", "1234", 5.0);
-        System.out.println("Résultat : " + result);
+        System.out.println("\n=== ÉTAPE 6 : Le manager vérifie inventaire et revenu ===");
+        market.login("ceo", "123456789");
+        market.showInventory();
+        market.showRevenue();
     }
 }
