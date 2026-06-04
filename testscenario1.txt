@@ -1,0 +1,92 @@
+# =========================================================================
+# testScenario1.txt
+# -------------------------------------------------------------------------
+# Scenario end-to-end pour le systeme de caisse mysupermarket.
+#
+# Ce que ce scenario teste :
+#   1. Bootstrap par defaut + extension du catalogue.
+#   2. Politique de prix par categorie (R6: -10% sur fruits-and-vegetables).
+#   3. Souscription au plan 'prime' par un client (R5).
+#   4. Checkout avec un panier melange des 3 categories obligatoires (R2b).
+#   5. Calcul de facture combinant plan client + remise categorie.
+#   6. Livraison a domicile avec reduction selon le plan (R7, R8, R8b).
+#   7. Paiement echoue (INSUFFICIENT_FUNDS) puis retry reussi.
+#   8. Decrement d'inventaire apres ventes.
+#
+# Les lignes commencant par '#' sont des commentaires ignores par runTest.
+# =========================================================================
+
+# ---- 1. Le manager initialise le systeme ----
+# IMPORTANT : setup() doit etre lance AVANT le premier login, 
+# car c'est setup() qui cree l'utilisateur 'ceo'.
+setup <>
+login ceo 123456789
+
+# ---- 2. Le manager etend le catalogue par defaut ----
+# addItem <name> <category> <unitPrice> <weight-kg> <initialStock>
+addItem milk dairy 1.20 1.00 50
+addItem yogurt dairy 0.80 0.15 30
+addItem steak meat 12.50 0.50 5
+addItem chicken meat 8.00 1.00 20
+addItem apple fruits-and-vegetables 0.30 0.20 200
+addItem tomato fruits-and-vegetables 0.90 0.25 100
+
+# ---- 3. Politique de prix par categorie (R6) ----
+setCategoryDiscount fruits-and-vegetables 10
+
+# ---- 4. Enregistrement d'un caissier et d'un client supplementaire ----
+registerCashier Bob Dupont bob bobpwd
+registerCustomer Alice Martin alice 12-rue-de-la-Paix alicepwd
+logout <>
+
+# ---- 5. Le client souscrit au plan 'prime' (R5) ----
+login alice alicepwd
+subscribeToPlan prime
+requestDelivery 12-rue-de-la-Paix
+logout <>
+
+# ---- 6. Le caissier ouvre la caisse et scanne les articles ----
+login bob bobpwd
+startCheckout alice
+scanItem milk 2
+scanItem yogurt 3
+scanItem steak 1
+scanItem apple 10
+scanItem tomato 4
+# La facture combine -10% sur fruits-and-vegetables, -20% plan prime,
+# et la reduction de 50% sur les frais de livraison (R8b).
+computeBill <>
+
+# ---- 7. Premier paiement : echec pour solde insuffisant ----
+simulatePayment INSUFFICIENT_FUNDS
+pay 1111 0000
+
+# ---- 8. Deuxieme tentative : reussite ----
+simulatePayment SUCCESS
+pay 1111 0000
+logout <>
+
+# ---- 9. Deuxieme vente avec customer1 ----
+login bob bobpwd
+startCheckout customer1
+scanItem steak 2
+scanItem milk 5
+computeBill <>
+simulatePayment SUCCESS
+pay 1111 0000
+logout <>
+
+# ---- 10. Le manager verifie l'etat final ----
+login ceo 123456789
+showInventory <>
+showRevenue <>
+
+# Demonstration de R6b : ajout d'une nouvelle categorie a la volee
+addItem icecream frozen 4.00 0.5 10
+showInventory <>
+
+logout <>
+
+# =========================================================================
+# FIN DU SCENARIO
+# =========================================================================
