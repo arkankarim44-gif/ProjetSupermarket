@@ -186,6 +186,15 @@ public class Supermarket {
         Item item = new Item(itemName, cat, unitPrice, weight, initialStock);
         catalog.put(itemName, item);
         System.out.println("Article '" + itemName + "' ajouté au catalogue.");
+        
+        // R9 : surveillance automatique des articles perissables (meat, dairy).
+        // Tout article ajoute dans ces categories recoit un seuil de stock 
+        // bas par defaut. L'alerte Observer se declenche automatiquement 
+        // lorsque le stock passe sous ce seuil.
+        if (categoryName.equals("meat") || categoryName.equals("dairy")) {
+            inventory.setThreshold(item, 3);
+            System.out.println("  (Surveillance R9 activee : alerte si stock < 3)");
+    }
     }
 
     public void restock(String itemName, int quantity) {
